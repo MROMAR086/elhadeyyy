@@ -22,7 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
     chatSend.onclick = sendMessage;
     chatInput.addEventListener("keydown", e => { if(e.key==="Enter") sendMessage(); });
 
-    // Send message to AI API (Vercel serverless)
+    // ---------- SEND MESSAGE TO AI SERVER ----------
     async function sendMessage() {
         const text = chatInput.value.trim();
         if (!text) return;
@@ -30,15 +30,18 @@ document.addEventListener("DOMContentLoaded", () => {
         chatInput.value = "";
 
         try {
+            // Calls the Vercel serverless API
             const res = await fetch("/api/ask", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ message: text })
             });
+
             const data = await res.json();
             appendMsg("AI", data.reply || "⚠️ No reply from server");
         } catch (err) {
             appendMsg("AI", "⚠️ Cannot connect to server");
+            console.error("Chat error:", err);
         }
     }
 
@@ -49,7 +52,7 @@ document.addEventListener("DOMContentLoaded", () => {
         chatMessages.scrollTop = chatMessages.scrollHeight;
     }
 
-    // Voice input
+    // ---------- VOICE INPUT ----------
     if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         const recognition = new SpeechRecognition();
@@ -57,73 +60,76 @@ document.addEventListener("DOMContentLoaded", () => {
         recognition.continuous = false;
         recognition.interimResults = false;
 
-        recognition.onstart = () => voiceBtn.textContent="🎙️ Listening...";
+        recognition.onstart = () => voiceBtn.textContent = "🎙️ Listening...";
         recognition.onresult = e => {
             chatInput.value = e.results[0][0].transcript;
             sendMessage();
         };
-        recognition.onerror = e => { console.error(e.error); voiceBtn.textContent="🎤"; };
-        recognition.onend = () => voiceBtn.textContent="🎤";
+        recognition.onerror = e => { console.error(e.error); voiceBtn.textContent = "🎤"; };
+        recognition.onend = () => voiceBtn.textContent = "🎤";
 
         voiceBtn.onclick = () => { try { recognition.start(); } catch(e){ console.error(e); } };
     } else {
         voiceBtn.onclick = () => alert("متصفحك لا يدعم التسجيل الصوتي. استخدم Chrome أو Edge.");
     }
 
-    // --- Cart UI functions ---
+    // ---------- CART UI ----------
     function updateCartUI() {
         const keys = Object.keys(window.cart);
 
-        // Main cart
+        // Main cart section
         if(cartList){
-            cartList.innerHTML="";
-            if(keys.length===0){
-                const li=document.createElement("li");
-                li.textContent="لا يوجد منتجات بعد";
+            cartList.innerHTML = "";
+            if(keys.length === 0){
+                const li = document.createElement("li");
+                li.textContent = "لا يوجد منتجات بعد";
                 cartList.appendChild(li);
-                totalEl.textContent="0";
+                totalEl.textContent = "0";
             } else {
-                keys.forEach(key=>{
-                    const item=window.cart[key];
-                    const li=document.createElement("li");
-                    li.textContent=`${key} × ${item.quantity} = $${(item.price*item.quantity).toFixed(2)}`;
+                keys.forEach(key => {
+                    const item = window.cart[key];
+                    const li = document.createElement("li");
+                    li.textContent = `${key} × ${item.quantity} = $${(item.price*item.quantity).toFixed(2)}`;
 
-                    const btnDec=document.createElement("button");
-                    btnDec.textContent="−"; btnDec.onclick=()=>{ item.quantity--; if(item.quantity<=0) delete window.cart[key]; updateCartUI(); };
+                    const btnDec = document.createElement("button");
+                    btnDec.textContent = "−";
+                    btnDec.onclick = () => { item.quantity--; if(item.quantity <= 0) delete window.cart[key]; updateCartUI(); };
 
-                    const btnInc=document.createElement("button");
-                    btnInc.textContent="+"; btnInc.onclick=()=>{ item.quantity++; updateCartUI(); };
+                    const btnInc = document.createElement("button");
+                    btnInc.textContent = "+";
+                    btnInc.onclick = () => { item.quantity++; updateCartUI(); };
 
-                    li.appendChild(btnDec); li.appendChild(btnInc);
+                    li.appendChild(btnDec);
+                    li.appendChild(btnInc);
                     cartList.appendChild(li);
                 });
-                const total = keys.reduce((sum,k)=>sum+window.cart[k].price*window.cart[k].quantity,0);
-                totalEl.textContent=total.toFixed(2);
+                const total = keys.reduce((sum, k) => sum + window.cart[k].price*window.cart[k].quantity, 0);
+                totalEl.textContent = total.toFixed(2);
             }
         }
 
-        // Chat cart
+        // Chat cart section
         if(cartItemsDiv){
-            cartItemsDiv.innerHTML="";
-            if(keys.length===0) cartItemsDiv.textContent="لا يوجد منتجات بعد";
-            else keys.forEach(key=>{
-                const div=document.createElement("div");
-                div.textContent=`${key} × ${window.cart[key].quantity}`;
+            cartItemsDiv.innerHTML = "";
+            if(keys.length === 0) cartItemsDiv.textContent = "لا يوجد منتجات بعد";
+            else keys.forEach(key => {
+                const div = document.createElement("div");
+                div.textContent = `${key} × ${window.cart[key].quantity}`;
                 cartItemsDiv.appendChild(div);
             });
         }
 
         // Header count
         if(countEl){
-            const totalCount = keys.reduce((sum,k)=>sum+window.cart[k].quantity,0);
-            countEl.textContent=totalCount;
+            const totalCount = keys.reduce((sum,k) => sum + window.cart[k].quantity, 0);
+            countEl.textContent = totalCount;
         }
     }
 
-    // Global addToCart
-    window.addToCart=(name,price,q=1)=>{
-        if(window.cart[name]) window.cart[name].quantity+=q;
-        else window.cart[name]={price,quantity:q};
+    // ---------- GLOBAL ADD TO CART ----------
+    window.addToCart = (name, price, q=1) => {
+        if(window.cart[name]) window.cart[name].quantity += q;
+        else window.cart[name] = { price, quantity: q };
         updateCartUI();
     };
 
